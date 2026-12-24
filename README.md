@@ -198,7 +198,7 @@ The low-level interface works with DBus messages directly.
 For more information, see the [overview for the low-level interface](https://dbus-fast.readthedocs.io/en/latest/low-level-interface/index.html).
 
 ```python
-from dbus_fast.message import Message, MessageType
+from dbus_fast import Message, MessageType
 from dbus_fast.aio import MessageBus
 
 import asyncio
