@@ -61,7 +61,9 @@ def _message():
 def test_blocking_io_keeps_writer_and_resumes():
     async def run():
         loop = asyncio.get_running_loop()
-        sock = FakeSocket([4, BlockingIOError(11, "Resource temporarily unavailable"), None, None])
+        sock = FakeSocket(
+            [4, BlockingIOError(11, "Resource temporarily unavailable"), None, None]
+        )
         fake_loop = FakeLoop()
         bus = FakeBus(fake_loop, sock)
         writer = _MessageWriter(bus)
