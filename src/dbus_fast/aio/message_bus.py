@@ -104,18 +104,23 @@ class _MessageWriter:
                     self.offset = 0
                     self.fut = fut
 
-                if self.unix_fds and self.negotiate_unix_fd:
-                    ancdata = [
-                        (
-                            socket.SOL_SOCKET,
-                            socket.SCM_RIGHTS,
-                            array.array("i", self.unix_fds),
-                        )
-                    ]
-                    self.offset += sock.sendmsg([self.buf[self.offset :]], ancdata)
-                    self.unix_fds = None
-                else:
-                    self.offset += sock.send(self.buf[self.offset :])
+                try:
+                    if self.unix_fds and self.negotiate_unix_fd:
+                        ancdata = [
+                            (
+                                socket.SOL_SOCKET,
+                                socket.SCM_RIGHTS,
+                                array.array("i", self.unix_fds),
+                            )
+                        ]
+                        self.offset += sock.sendmsg([self.buf[self.offset :]], ancdata)
+                        self.unix_fds = None
+                    else:
+                        self.offset += sock.send(self.buf[self.offset :])
+                except BlockingIOError:
+                    # The socket buffer is full. Keep the unsent buffer and
+                    # wait for the event loop to call us when writable again.
+                    return
 
                 if self.offset < len(self.buf):
                     # wait for writable
@@ -164,6 +169,8 @@ class _MessageWriter:
             if queue_is_empty:
                 self._write_without_remove_writer()
 
+            if not self.bus.connected:
+                return
             if (
                 self.buf is not None
                 or self.messages
